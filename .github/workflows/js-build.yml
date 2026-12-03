@@ -68,11 +68,23 @@ jobs:
       - tagging
       - publish
     runs-on: ubuntu-latest
+    environment: release
     steps:
+      # Short-lived token of the release GitHub App (bypass actor of the org
+      # ruleset tag-protection), replacing the GH_PUB_RELEASE PAT. The key is
+      # a secret of the `release` environment, readable from main only.
+      - name: Create release App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Create Release
         uses: ncipollo/release-action@v1.14.0
         with:
-          token: ${{ secrets.GH_PUB_RELEASE }}
+          token: ${{ steps.app-token.outputs.token }}
           name: "${{ needs.tagging.outputs.tag }}"
           tag: "${{ needs.tagging.outputs.tag }}"
           omitBody: true
